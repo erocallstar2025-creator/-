@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3軸性格診断テスト</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent-color: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --text-secondary: #94a3b8;
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            box-sizing: border-box;
+        }
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .download-bar {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            z-index: 10;
+        }
+        .download-btn {
+            background-color: #10b981;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: background-color 0.2s;
+            display: inline-block;
+            cursor: pointer;
+        }
+        .download-btn:hover {
+            background-color: #059669;
+        }
+        .container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            box-sizing: border-box;
+            z-index: 1;
+            margin-top: 40px;
+        }
+        h1, h2 {
+            text-align: center;
+            color: var(--text-color);
+        }
+        .progress {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+            text-align: center;
+            line-height: 1.5;
+        }
+        .btn-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        button.choice-btn {
+            background-color: #334155;
+            color: var(--text-color);
+            border: 2px solid transparent;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+        button.choice-btn:hover {
+            background-color: #475569;
+            border-color: var(--accent-color);
+        }
+        .result-box {
+            display: none;
+        }
+        .result-title {
+            font-size: 1.8rem;
+            color: var(--accent-color);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .result-tag {
+            text-align: center;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+        .result-section {
+            margin-bottom: 15px;
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .result-section h3 {
+            margin: 0 0 8px 0;
+            font-size: 1rem;
+            color: var(--accent-color);
+        }
+        .result-section p {
+            margin: 0;
+            font-size: 0.950rem;
+            line-height: 1.4;
+            color: var(--text-secondary);
+        }
+        .restart-btn {
+            background-color: var(--accent-color);
+            color: #0f172a;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.2s;
+        }
+        .restart-btn:hover {
+            background-color: var(--accent-hover);
+        }
+    </style>
+</head>
+<body>
+
+<div class="download-bar">
+    <a id="downloadLink" class="download-btn" download="index.html">📥 index.html をダウンロード</a>
+</div>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="container">
+    <!-- 質問画面 -->
+    <div id="quiz-screen">
+        <h1>3軸性格診断</h1>
+        <div class="progress" id="progress">質問 1 / 15</div>
+        <div class="question-text" id="question-text"></div>
+        <div class="btn-container" id="btn-container"></div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="result-screen" class="result-box">
+        <h2>診断結果</h2>
+        <div class="result-title" id="res-name"></div>
+        <div class="result-tag" id="res-tags"></div>
+        
+        <div class="result-section">
+            <h3>特徴</h3>
+            <p id="res-desc"></p>
+        </div>
+        <div class="result-section">
+            <h3>強み / 弱み</h3>
+            <p id="res-strengths-weaknesses"></p>
+        </div>
+        <div class="result-section">
+            <h3>相性</h3>
+            <p id="res-compatibility"></p>
+        </div>
+        <div class="result-section">
+            <h3>あるあるエピソード</h3>
+            <p id="res-aruaru"></p>
+        </div>
+
+        <button class="restart-btn" onclick="restartQuiz()">もう一度診断する</button>
+    </div>
+</div>
+
+<script>
+// Blobを用いた確実なindex.htmlダウンロード生成
+window.addEventListener('DOMContentLoaded', () => {
+    const htmlContent = document.documentElement.outerHTML;
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const dlBtn = document.getElementById('downloadLink');
+    dlBtn.href = url;
+    dlBtn.setAttribute('download', 'index.html');
+});
+
+// 背景Canvasアニメーション
+const canvas = document.getElementById("bgCanvas");
+const ctx = canvas.getContext("2d");
+
+let particles = [];
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+for (let i = 0; i < 40; i++) {
+    particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        radius: Math.random() * 2 + 1,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        alpha: Math.random() * 0.5 + 0.2
+    });
+}
+
+function animateCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#38bdf8";
+    particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0) p.x = canvas.width;
+        if (p.x > canvas.width) p.x = 0;
+        if (p.y < 0) p.y = canvas.height;
+        if (p.y > canvas.height) p.y = 0;
+
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    requestAnimationFrame(animateCanvas);
+}
+animateCanvas();
+
+// 診断ロジック
+const questions = [
+    { text: "旅行に行くなら？", a: "詳細な計画を立てる", b: "行き当たりばったりが楽しい", axis: "order" },
+    { text: "部屋の状態は？", a: "常に整理整頓されている", b: "多少散らかっていても気にならない", axis: "order" },
+    { text: "締め切りに対しては？", a: "早めに終わらせないと落ち着かない", b: "ギリギリの追い込みで力を出すタイプ", axis: "order" },
+    { text: "ルールに対しては？", a: "守るべきものだと思う", b: "状況次第で柔軟に破ってもいいと思う", axis: "order" },
+    { text: "新しいことに挑戦するときは？", a: "リスクを洗い出してから動く", b: "まず飛び込んでみる", axis: "order" },
+    { text: "判断に迷ったときは？", a: "データや論理で決める", b: "直感や気持ちを優先する", axis: "logic" },
+    { text: "友人が悩んでいたら？", a: "解決策を一緒に考える", b: "まず気持ちに寄り添う", axis: "logic" },
+    { text: "議論になったときは？", a: "正しさを重視する", b: "相手の気持ちを重視する", axis: "logic" },
+    { text: "物事を評価するときは？", a: "客観的な基準で見る", b: "自分がどう感じるかで見る", axis: "logic" },
+    { text: "失敗したときは？", a: "原因を分析して次に活かす", b: "まず気持ちの整理をしたい", axis: "logic" },
+    { text: "休日の過ごし方は？", a: "一人でゆっくり過ごしたい", b: "誰かと出かけたい", axis: "intro" },
+    { text: "エネルギーが湧くのは？", a: "一人の時間を取った後", b: "人と話した後", axis: "intro" },
+    { text: "初対面の人とは？", a: "様子を見てから話す", b: "積極的に話しかける", axis: "intro" },
+    { text: "大人数の集まりは？", a: "少し疲れる", b: "楽しくてテンションが上がる", axis: "intro" },
+    { text: "考えごとをするときは？", a: "頭の中で整理する", b: "誰かに話しながら整理する", axis: "intro" }
+];
+
+const resultsData = {
+    "秩序_理性_内向": {
+        name: "静観の戦略者",
+        tags: "【秩序 × 理性 × 内向】",
+        desc: "感情に流されず、静かに全体を見渡し最適解を組み立てる。一人の時間で思考を深めるタイプ。",
+        sw: "強み: 冷静な判断力、長期的視野、ブレない軸<br>弱み: 慎重すぎて動き出しが遅い、周囲に本音を明かさない",
+        comp: "相性◎: 情熱の冒険者 / 相性△: 型破りな革命家",
+        aruaru: "完璧な計画を立てたのに、実行するタイミングを逃す。"
+    },
+    "秩序_理性_外向": {
+        name: "統率の指揮官",
+        tags: "【秩序 × 理性 × 外向】",
+        desc: "論理を武器にチームを導く生まれながらのリーダー。効率と成果を何より重視する。",
+        sw: "強み: 決断力、統率力、目標達成への推進力<br>弱み: 効率を求めすぎて周囲を置いていきがち",
+        comp: "相性◎: 誠実な守護者 / 相性△: 自由な芸術家",
+        aruaru: "会議で無駄な雑談が始まると、内心そわそわしている。"
+    },
+    "秩序_感情_内向": {
+        name: "誠実な守護者",
+        tags: "【秩序 × 感情 × 内向】",
+        desc: "約束と信頼を何より大切にし、静かに周囲を支える縁の下の力持ち。",
+        sw: "強み: 誠実さ、責任感、安心感を与える存在感<br>弱み: 自分のことを後回しにしすぎる、頼まれると断れない",
+        comp: "相性◎: 統率の指揮官 / 相性△: 孤高の発明家",
+        aruaru: "頼まれてもいない気配りを、気づけばしている。"
+    },
+    "秩序_感情_外向": {
+        name: "面倒見の良い調停者",
+        tags: "【秩序 × 感情 × 外向】",
+        desc: "場の空気を整え、みんなが心地よくいられるよう自然と気を配るまとめ役。",
+        sw: "強み: 高い共感力、場をまとめる力、面倒見の良さ<br>弱み: 自分の感情を後回しにしがち、対立を避けすぎる",
+        comp: "相性◎: 孤高の発明家 / 相性△: 型破りな革命家",
+        aruaru: "気づいたら全員分の予定調整を引き受けている。"
+    },
+    "混沌_理性_内向": {
+        name: "孤高の発明家",
+        tags: "【混沌 × 理性 × 内向】",
+        desc: "常識にとらわれず独自の理論を組み立てる、静かなる異端児。",
+        sw: "強み: 独創性、深い探究心、既存の枠を超える発想力<br>弱み: 説明不足で周囲に理解されにくい、興味の偏りが激しい",
+        comp: "相性◎: 面倒見の良い調停者 / 相性△: 誠実な守護者",
+        aruaru: "誰も聞いていないのに早口で自分の理論を語り出す。"
+    },
+    "混沌_理性_外向": {
+        name: "型破りな革命家",
+        tags: "【混沌 × 理性 × 外向】",
+        desc: "常識を疑い、新しい価値観を周囲に提示せずにはいられない扇動者気質。",
+        sw: "強み: 発想の転換力、行動力、既存の壁を壊す推進力<br>弱み: 安定を軽視しがち、周囲がついてこられないことがある",
+        comp: "相性◎: 静観の戦略者 / 相性△: 面倒見の良い調停者",
+        aruaru: "「そもそもこのルール要る?」が口癖。"
+    },
+    "混沌_感情_内向": {
+        name: "自由な芸術家",
+        tags: "【混沌 × 感情 × 内向】",
+        desc: "心の赴くままに世界を感じ、自分だけの表現を静かに紡ぐ。",
+        sw: "強み: 豊かな感受性、独自の美意識、表現力<br>弱み: 気分の浮き沈みが激しい、計画性に欠ける",
+        comp: "相性◎: 統率の指揮官 / 相性△: 静観の戦略者",
+        aruaru: "締め切り前日に急に「本当にやりたいこと」を思い出す。"
+    },
+    "混沌_感情_外向": {
+        name: "情熱の冒険者",
+        tags: "【混沌 × 感情 × 外向】",
+        desc: "直感と情熱のままに突き進む、周囲を巻き込むエネルギーの塊。",
+        sw: "強み: 圧倒的な行動力、周囲を惹きつける熱量、切り替えの早さ<br>弱み: 衝動的な判断で後悔しやすい、飽きっぽい",
+        comp: "相性◎: 静観の戦略者 / 相性△: 誠実な守護者",
+        aruaru: "「とりあえずやってみよう」で始めて、あとで壮大に困る。"
+    }
+};
+
+let currentIdx = 0;
+let scores = { order: 0, chaos: 0, logic: 0, emotion: 0, intro: 0, extro: 0 };
+
+function renderQuestion() {
+    if (currentIdx >= questions.length) {
+        showResult();
+        return;
+    }
+    const q = questions[currentIdx];
+    document.getElementById("progress").innerText = `質問 ${currentIdx + 1} / ${questions.length}`;
+    document.getElementById("question-text").innerText = q.text;
+
+    const btnContainer = document.getElementById("btn-container");
+    btnContainer.innerHTML = `
+        <button class="choice-btn" onclick="answer('a')">${q.a}</button>
+        <button class="choice-btn" onclick="answer('b')">${q.b}</button>
+    `;
+}
+
+function answer(choice) {
+    const q = questions[currentIdx];
+    if (q.axis === "order") {
+        if (choice === 'a') scores.order++; else scores.chaos++;
+    } else if (q.axis === "logic") {
+        if (choice === 'a') scores.logic++; else scores.emotion++;
+    } else if (q.axis === "intro") {
+        if (choice === 'a') scores.intro++; else scores.extro++;
+    }
+    currentIdx++;
+    renderQuestion();
+}
+
+function showResult() {
+    document.getElementById("quiz-screen").style.display = "none";
+    
+    const axis1 = scores.order >= scores.chaos ? "秩序" : "混沌";
+    const axis2 = scores.logic >= scores.emotion ? "理性" : "感情";
+    const axis3 = scores.intro >= scores.extro ? "内向" : "外向";
+
+    const key = `${axis1}_${axis2}_${axis3}`;
+    const res = resultsData[key];
+
+    document.getElementById("res-name").innerText = res.name;
+    document.getElementById("res-tags").innerText = res.tags;
+    document.getElementById("res-desc").innerText = res.desc;
+    document.getElementById("res-strengths-weaknesses").innerHTML = res.sw;
+    document.getElementById("res-compatibility").innerText = res.comp;
+    document.getElementById("res-aruaru").innerText = res.aruaru;
+
+    document.getElementById("result-screen").style.display = "block";
+}
+
+function restartQuiz() {
+    currentIdx = 0;
+    scores = { order: 0, chaos: 0, logic: 0, emotion: 0, intro: 0, extro: 0 };
+    document.getElementById("result-screen").style.display = "none";
+    document.getElementById("quiz-screen").style.display = "block";
+    renderQuestion();
+}
+
+renderQuestion();
+</script>
+
+</body>
+</html>
